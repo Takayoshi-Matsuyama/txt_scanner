@@ -1,0 +1,23 @@
+@startuml
+class QMainWindow
+class MainWindow {
+    thread_pool : QThreadPool
+    on_start_scan_button_clicked()
+}
+QMainWindow <|-- MainWindow
+
+class QRunnable
+class Worker {
+    run()
+}
+QRunnable <|-- Worker
+
+MainWindow --> Worker
+
+interface ITextScanningService {
+    scan_files()
+}
+
+Worker --> ITextScanningService
+
+@enduml
