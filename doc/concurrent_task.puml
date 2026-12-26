@@ -17,17 +17,17 @@ QRunnable <|-- Worker
 MainWindow --> Worker
 
 interface ITextScanningService {
-    <<static>> cancel_required : bool
     scan_files()
+    cancel_scanning()
 }
 
 Worker --> ITextScanningService
+MainWindow --> ITextScanningService
 
-note left of ITextScanningService
+note right of ITextScanningService
     This interface represents the text scanning service.
-    It has a static property cancel_required to indicate if cancellation is requested.
     The scan_files() method performs the scanning operation,
-    and when cancel_required is set to True, the scanning operation should be canceled gracefully.
+    and the cancel_scanning() method allows for graceful cancellation.
 end note
 
 @enduml
