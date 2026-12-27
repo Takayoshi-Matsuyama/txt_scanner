@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 
 
 from txtscn.interfaces import ITextScanningService
+from txtscn.logging_service import LoggingService
 from txtscn.setting_manager import SettingManager
 from txtscn.sub_window import SubWindow
 
@@ -91,31 +92,32 @@ class Worker(QRunnable):
     @Slot()
     def run(self):
         """Runs the concurrent task."""
-        # print("Starting concurrent task....")
-        # self.signals.message_signal.emit("Starting concurrent task....")
+        try:
+            if not self.directory_path:
+                print("No directory selected!")
+                self.signals.message_signal.emit("No directory selected!")
+                return
 
-        if not self.directory_path:
-            print("No directory selected!")
-            self.signals.message_signal.emit("No directory selected!")
-            return
+            # Damp scanning settings
+            print(f"{self.pattern=}")
+            print(f"{self.ignore_case=}")
 
-        # Damp scanning settings
-        print(f"{self.pattern=}")
-        print(f"{self.ignore_case=}")
+            self.scanning_service.scan_files(
+                self.directory_path,
+                self.pattern,
+                self.ignore_case,
+                self.signals.new_file_signal,
+                self.signals.line_scanned_signal,
+                self.signals.message_signal,
+                self.signals.progress_signal,
+            )
 
-        self.scanning_service.scan_files(
-            self.directory_path,
-            self.pattern,
-            self.ignore_case,
-            self.signals.new_file_signal,
-            self.signals.line_scanned_signal,
-            self.signals.message_signal,
-            self.signals.progress_signal,
-        )
-
-        print("Concurrent task finished.")
-        self.signals.message_signal.emit("Concurrent task finished.")
-        self.signals.finished_signal.emit()
+            print("Concurrent task finished.")
+            self.signals.message_signal.emit("Concurrent task finished.")
+            self.signals.finished_signal.emit()
+        except Exception as e:
+            LoggingService.one_shot_dump_with_exception("An error occurred", e)
+            self.signals.message_signal.emit(f"An error occurred: {str(e)}")
 
 
 class OutputTextEdit(QTextEdit):
