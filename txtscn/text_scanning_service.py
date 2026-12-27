@@ -125,51 +125,64 @@ class TextScanningService(ITextScanningService):
         scanned_file_num = 0
         for dir_path, _, filenames in os.walk(root_path):
             for filename in filenames:
-                # Check if cancellation has been requested
-                if self._cancel_threading_event.is_set():
-                    message_signal.emit("Scanning operation canceled.")
-                    return
+                try:
+                    # Check if cancellation has been requested
+                    if self._cancel_threading_event.is_set():
+                        message_signal.emit("Scanning operation canceled.")
+                        return
 
-                # The full file path (path and name)
-                file_path_name = str(Path(dir_path) / filename)
-                # Filter the file
-                is_target, file_type = self._file_scanner.filter_file(
-                    file_path_name, mode
-                )
-
-                # Retrieve the line scanner for the file type, if available
-                line_scanner = self._line_scanners.get(file_type)
-                if not is_target:
-                    message_signal.emit(f"File is not a target: {file_path_name}")
-                    continue
-                if line_scanner is None:
-                    message_signal.emit(
-                        f"No line scanner registered for file type: {file_type}"
+                    # The full file path (path and name)
+                    file_path_name = str(Path(dir_path) / filename)
+                    # Filter the file
+                    is_target, file_type = self._file_scanner.filter_file(
+                        file_path_name, mode
                     )
-                    continue
 
-                # Scan lines
-                with open(file_path_name, "r", encoding="utf-8") as f:
-                    # Notify UI with the file and path
-                    new_file_signal.emit(filename, dir_path)
-                    for line_index, line in enumerate(f):  # Zero based line index
-                        report, matched_patterns = line_scanner.scan_line(
-                            line,
-                            pattern=pattern,
-                            mode=mode,
-                            ignore_case=ignore_case,
+                    # Retrieve the line scanner for the file type, if available
+                    line_scanner = self._line_scanners.get(file_type)
+                    if not is_target:
+                        message_signal.emit(f"File is not a target: {file_path_name}")
+                        continue
+                    if line_scanner is None:
+                        message_signal.emit(
+                            f"No line scanner registered for file type: {file_type}"
                         )
-                        # Send report to UI.
-                        if report:
-                            line_scanned_signal.emit(
-                                line_index, report, matched_patterns
-                            )
+                        continue
 
-                # Report progress
-                scanned_file_num += 1
-                print(f"Progress: {scanned_file_num}/{total_file_num}")
-                message_signal.emit(f"Progress: {scanned_file_num}/{total_file_num}")
-                progress_signal.emit(int(scanned_file_num / total_file_num * 100))
+                    # Scan lines
+                    with open(file_path_name, "r", encoding="utf-8") as f:
+                        # Notify UI with the file and path
+                        new_file_signal.emit(filename, dir_path)
+                        for line_index, line in enumerate(f):  # Zero based line index
+
+                            # Check if cancellation has been requested during line scanning
+                            if self._cancel_threading_event.is_set():
+                                message_signal.emit(
+                                    f"Scanning operation canceled during line scanning of file: {file_path_name}"
+                                )
+                                return
+
+                            report, matched_patterns = line_scanner.scan_line(
+                                line,
+                                pattern=pattern,
+                                mode=mode,
+                                ignore_case=ignore_case,
+                            )
+                            # Send report to UI.
+                            if report:
+                                line_scanned_signal.emit(
+                                    line_index, report, matched_patterns
+                                )
+
+                finally:
+                    # Report progress (Always excecuted even if continued or exception occurred)
+                    scanned_file_num += 1
+
+                    print(f"Progress: {scanned_file_num}/{total_file_num}")
+                    message_signal.emit(
+                        f"Progress: {scanned_file_num}/{total_file_num}"
+                    )
+                    progress_signal.emit(int(scanned_file_num / total_file_num * 100))
 
     def cancel_scanning(self) -> None:
         """Cancels the ongoing scanning operation.
