@@ -176,14 +176,17 @@ class TextScanningService(ITextScanningService):
                                 )
 
                 finally:
-                    # Report progress (Always excecuted even if continued or exception occurred)
-                    scanned_file_num += 1
+                    # Report progress (Always executed even if continued or exception occurred)
+                    if not self._cancel_threading_event.is_set():
+                        scanned_file_num += 1
 
-                    print(f"Progress: {scanned_file_num}/{total_file_num}")
-                    message_signal.emit(
-                        f"Progress: {scanned_file_num}/{total_file_num}"
-                    )
-                    progress_signal.emit(int(scanned_file_num / total_file_num * 100))
+                        print(f"Progress: {scanned_file_num}/{total_file_num}")
+                        message_signal.emit(
+                            f"Progress: {scanned_file_num}/{total_file_num}"
+                        )
+                        progress_signal.emit(
+                            int(scanned_file_num / total_file_num * 100)
+                        )
 
     def cancel_scanning(self) -> None:
         """Cancels the ongoing scanning operation.
