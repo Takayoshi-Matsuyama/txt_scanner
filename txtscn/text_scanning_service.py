@@ -14,6 +14,7 @@
 
 import os
 from pathlib import Path
+import threading
 
 from PySide6.QtCore import Signal
 
@@ -28,6 +29,10 @@ class TextScanningService(ITextScanningService):
         self._file_scanner = None
         self._line_scanners = dict()
         self._mode_provider = None
+
+        # Use threading.Event to manage cancellation between threads.
+        # This allows the scanning operation to be canceled gracefully from another thread.
+        self._cancel_threading_event = threading.Event()
 
     def register_mode_provider(self, provider) -> None:
         """Registers a mode provider.
@@ -85,6 +90,9 @@ class TextScanningService(ITextScanningService):
         """
         message_signal.emit(f"Scanning files under: {root_path}")
 
+        # Clear the cancellation event before starting a new scanning operation
+        self._cancel_threading_event.clear()
+
         # Check if a mode provider is registered
         if self._mode_provider is None:
             raise ValueError("No mode provider registered.")
@@ -104,14 +112,24 @@ class TextScanningService(ITextScanningService):
         if not os.access(root_path, os.R_OK):
             raise ValueError(f"Directory is not readable: {root_path}")
 
-        # Calculate the total number of files to be scanned for progress tracking.
-        # os.walk() is used to recursively enumerate files under the root path.
-        total_file_num = sum(len(filenames) for _, _, filenames in os.walk(root_path))
+        # Count total file number for progress tracking
+        # Cancel scanning if the cancel event is set during counting
+        total_file_num = 0
+        for dir_path, _, filenames in os.walk(root_path):
+            if self._cancel_threading_event.is_set():
+                message_signal.emit("Scanning operation canceled during file counting.")
+                return
+            total_file_num += len(filenames)
 
         # Enumerate and scan files using the registered file scanner
         scanned_file_num = 0
         for dir_path, _, filenames in os.walk(root_path):
             for filename in filenames:
+                # Check if cancellation has been requested
+                if self._cancel_threading_event.is_set():
+                    message_signal.emit("Scanning operation canceled.")
+                    return
+
                 # The full file path (path and name)
                 file_path_name = str(Path(dir_path) / filename)
                 # Filter the file
@@ -152,3 +170,11 @@ class TextScanningService(ITextScanningService):
                 print(f"Progress: {scanned_file_num}/{total_file_num}")
                 message_signal.emit(f"Progress: {scanned_file_num}/{total_file_num}")
                 progress_signal.emit(int(scanned_file_num / total_file_num * 100))
+
+    def cancel_scanning(self) -> None:
+        """Cancels the ongoing scanning operation.
+
+        Returns:
+            None
+        """
+        self._cancel_threading_event.set()

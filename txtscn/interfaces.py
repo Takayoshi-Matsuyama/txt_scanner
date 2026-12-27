@@ -145,3 +145,12 @@ class ITextScanningService(ABC):
             None
         """
         ...  # Should be implemented by concrete subclasses.
+
+    @abstractmethod
+    def cancel_scanning(self) -> None:
+        """Cancels the ongoing scanning operation.
+
+        Returns:
+            None
+        """
+        ...  # Should be implemented by concrete subclasses.
