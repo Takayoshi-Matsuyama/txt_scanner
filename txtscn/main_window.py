@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QProgressBar,
     QMainWindow,
+    QMessageBox,
     QPushButton,
     QSizePolicy,
     QSplitter,
@@ -381,6 +382,10 @@ class MainWindow(QMainWindow):
         start_scan_button = QPushButton("Start Scan")
         start_scan_button.clicked.connect(self.on_start_scan_button_clicked)
 
+        # --- Button (Cancel Scan) ---
+        cancel_scan_button = QPushButton("Cancel Scan")
+        cancel_scan_button.clicked.connect(self.on_cancel_scan_button_clicked)
+
         # --- Text Edit (Log Output) ---
         log_output_label = QLabel("Scan Result:", self)
         self.log_output_text_edit = OutputTextEdit(self, main_window=self)
@@ -423,6 +428,12 @@ class MainWindow(QMainWindow):
         search_hbox_layout.addWidget(self.ignore_case_checkbox)
         search_hbox_layout.addWidget(self.show_tips_button)
 
+        scan_button_hbox_layout = QHBoxLayout()
+        scan_button_hbox_widget = QWidget()
+        scan_button_hbox_widget.setLayout(scan_button_hbox_layout)
+        scan_button_hbox_layout.addWidget(start_scan_button)
+        scan_button_hbox_layout.addWidget(cancel_scan_button)
+
         output_vbox_layout = QVBoxLayout()
         output_vbox_widget = QWidget()
         output_vbox_widget.setLayout(output_vbox_layout)
@@ -457,7 +468,7 @@ class MainWindow(QMainWindow):
         vbox_widget.setLayout(vbox_layout)
         vbox_layout.addWidget(path_hbox_widget)
         vbox_layout.addWidget(search_hbox_widget)
-        vbox_layout.addWidget(start_scan_button)
+        vbox_layout.addWidget(scan_button_hbox_widget)
         vbox_layout.addWidget(
             text_edit_splitter, 1
         )  # 1: Give the splitter a stretch factor to expand with the window.
@@ -520,6 +531,23 @@ class MainWindow(QMainWindow):
 
         # Start concurrent scanning.
         self.thread_pool.start(worker)
+
+    def on_cancel_scan_button_clicked(self):
+        """Handles the cancel scan button click event."""
+        print("Cancel Scan button clicked!")
+
+        # Confirm with the user before canceling the scanning operation.
+        reply = QMessageBox.question(
+            self,
+            "Cancel Scanning",
+            "Are you sure you want to cancel the scanning operation?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+
+        if reply == QMessageBox.Yes:
+            # Cancel the ongoing scanning operation.
+            self.scanning_service.cancel_scanning()
 
     def on_new_file(self, file_name: str, file_path: str):
         """Handles the new file signal.
