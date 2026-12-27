@@ -158,7 +158,8 @@ class TextScanningService(ITextScanningService):
                             # Check if cancellation has been requested during line scanning
                             if self._cancel_threading_event.is_set():
                                 message_signal.emit(
-                                    f"Scanning operation canceled during line scanning of file: {file_path_name}"
+                                    f"Scanning operation canceled"
+                                    f" during line scanning of file: {file_path_name}"
                                 )
                                 return
 
