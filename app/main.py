@@ -79,6 +79,7 @@ def main():
     # Setting file path for the PyInstaller environment
     alternative_setting_file_path = project_root / "_internal" / "app" / "setting.json"
 
+    # Check: if the setting file exists in either location
     if not setting_file_path.exists():
         setting_file_path = alternative_setting_file_path
         if not setting_file_path.exists():
@@ -107,5 +108,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:
+        # TODO: If CRITICAL error occurs, log the error and exit the application gracefully.
         LoggingService.one_shot_dump_with_exception("An error occurred", e)
         sys.exit(1)

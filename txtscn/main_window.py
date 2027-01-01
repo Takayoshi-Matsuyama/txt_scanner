@@ -510,9 +510,21 @@ class MainWindow(QMainWindow):
         cursor_index = self.output_text_edit.textCursor().blockNumber()
         print(f"{cursor_index=}: on_start_scan_button_clicked")
 
+        # TODO: Check: if a directory path is selected
         directory_path = self.directory_path_line_edit.text()
         if not directory_path:
             print("No directory selected!")
+            return
+
+        # TODO: Check: if the selected directory exists
+        if not os.path.exists(directory_path):
+            print(f"Selected directory does not exist: {directory_path}")
+            return
+
+        # TODO: Check: if a search pattern is entered
+        search_pattern = self.search_pattern_line_edit.text()
+        if not search_pattern:
+            print("No search pattern entered!")
             return
 
         # Reset the progress bar before starting a new scan.
