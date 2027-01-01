@@ -51,7 +51,7 @@ class TextEditFileInfo:
         self.file_path_name = file_path_name
         self.start_e_line_idx = start_line_idx
         self.end_e_line_idx = end_line_idx
-        # Mapping from log_output_text_edit line index to the source line index
+        # Mapping from output_text_edit line index to the source line index
         self.line_dict: dict[int, int] = {}
 
 
@@ -388,10 +388,10 @@ class MainWindow(QMainWindow):
         cancel_scan_button = QPushButton("Cancel Scan")
         cancel_scan_button.clicked.connect(self.on_cancel_scan_button_clicked)
 
-        # --- Text Edit (Log Output) ---
+        # --- Text Edit (Output) ---
         log_output_label = QLabel("Scan Result:", self)
-        self.log_output_text_edit = OutputTextEdit(self, main_window=self)
-        self.log_output_text_edit.setReadOnly(True)
+        self.output_text_edit = OutputTextEdit(self, main_window=self)
+        self.output_text_edit.setReadOnly(True)
 
         # --- Text Edit (File Content) ---
         file_content_label = QLabel("Quick File Viewer:", self)
@@ -440,7 +440,7 @@ class MainWindow(QMainWindow):
         output_vbox_widget = QWidget()
         output_vbox_widget.setLayout(output_vbox_layout)
         output_vbox_layout.addWidget(log_output_label)
-        output_vbox_layout.addWidget(self.log_output_text_edit)
+        output_vbox_layout.addWidget(self.output_text_edit)
 
         file_extraction_hbox_layout = QHBoxLayout()
         file_extraction_hbox_widget = QWidget()
@@ -507,7 +507,7 @@ class MainWindow(QMainWindow):
         """Handles the start scan button click event."""
         print("Start Scan button clicked!")
 
-        cursor_index = self.log_output_text_edit.textCursor().blockNumber()
+        cursor_index = self.output_text_edit.textCursor().blockNumber()
         print(f"{cursor_index=}: on_start_scan_button_clicked")
 
         directory_path = self.directory_path_line_edit.text()
@@ -559,8 +559,8 @@ class MainWindow(QMainWindow):
             file_path (str): The path to the new file.
         """
         # Append method creates a new block, so we get the cursor index after appending.
-        self.log_output_text_edit.append(f"{file_name} - {file_path}")
-        cursor_index = self.log_output_text_edit.textCursor().blockNumber()
+        self.output_text_edit.append(f"{file_name} - {file_path}")
+        cursor_index = self.output_text_edit.textCursor().blockNumber()
 
         # Store the file information with TextEdit line indices.
         file_path_name = str(Path(file_path) / file_name)
@@ -587,10 +587,10 @@ class MainWindow(QMainWindow):
         prefix = f"{src_line_num}: "
 
         # Append the report message to the text edit.
-        self.log_output_text_edit.append(f"{prefix}{report_message}")
+        self.output_text_edit.append(f"{prefix}{report_message}")
 
         # Get the block that was just appended.
-        doc = self.log_output_text_edit.document()
+        doc = self.output_text_edit.document()
         target_block = doc.lastBlock()
         cursor_index = target_block.blockNumber()
 
@@ -628,7 +628,7 @@ class MainWindow(QMainWindow):
                     search_cursor = found_cursor
 
         # Update the cursor index after appending the report message.
-        cursor_index = self.log_output_text_edit.textCursor().blockNumber()
+        cursor_index = self.output_text_edit.textCursor().blockNumber()
 
         # Update the file information with the scanned line number.
         # From the scanning order, we assume the last file in the list is the one being scanned.
@@ -644,9 +644,9 @@ class MainWindow(QMainWindow):
         Args:
             message (str): The message to be logged.
         """
-        self.log_output_text_edit.append(message)
+        self.output_text_edit.append(message)
 
     def worker_finished(self):
         """Handles the worker finished signal."""
         print("Worker finished.")
-        self.log_output_text_edit.append("Worker finished.")
+        self.output_text_edit.append("Worker finished.")
